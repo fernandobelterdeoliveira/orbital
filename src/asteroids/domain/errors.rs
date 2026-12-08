@@ -3,4 +3,8 @@ pub enum AsteroidError {
     EmptyId,
     EmptyName,
     InvalidDiameter,
+    InvalidVelocity,
+    InvalidDistance,
+    InvalidDate,
+    EmptyOrbitingBody,
 }

@@ -1,28 +1,37 @@
-use orbital::asteroids::application::use_cases::list_asteroids::ListAsteroids;
-use orbital::asteroids::domain::entities::asteroid::Asteroid;
-use orbital::asteroids::domain::value_objects::close_approach::CloseApproach;
-use orbital::asteroids::infrastructure::providers::in_memory_asteroid_provider::InMemoryAsteroidProvider;
+use std::env;
 
-fn main() {
-   let provider = InMemoryAsteroidProvider;
+use orbital::asteroids::application::use_cases::list_hazardous_asteroids::ListHazardousAsteroids;
+use orbital::asteroids::infrastructure::providers::nasa_asteroid_provider::NasaAsteroidProvider;
 
-    let use_case = ListAsteroids::new(provider);
+#[tokio::main]
+async fn main() {
+    dotenvy::dotenv().ok();
 
-    match use_case.execute(){
-        Ok(asteroid)=> {
-            for asteroid in asteroid {
+    let api_key = env::var("NASA_API_KEY").expect("NASA_API_KEY is required");
+    let start_date = env::var("NASA_START_DATE").expect("NASA_START_DATE is required");
+    let end_date = env::var("NASA_END_DATE").expect("NASA_END_DATE is required");
+
+    let provider = NasaAsteroidProvider::new(api_key, start_date, end_date)
+        .expect("Failed to initialize NASA provider");
+    let use_case = ListHazardousAsteroids::new(provider);
+
+    match use_case.execute().await {
+        Ok(asteroids) => {
+            println!("Potentially hazardous asteroids found: {}", asteroids.len());
+
+            for asteroid in asteroids {
+                println!("-------------------------");
                 println!("Name: {}", asteroid.name());
-                println!("Diameter: {} m", asteroid.diameter_m());
-                println!(
-                    "Hazardous: {}",
-                    asteroid.potentially_hazardous()
-                );
+                println!("Diameter: {:.2} m", asteroid.diameter_m());
+                println!("Hazardous: {}", asteroid.potentially_hazardous());
+
+                if let Some(approach) = asteroid.closest_approach() {
+                    println!("Closest distance: {:.2} km", approach.miss_distance_km());
+                }
             }
         }
-
-        Err(error)=>{
+        Err(error) => {
             eprintln!("Application error: {:?}", error);
         }
     }
-
 }

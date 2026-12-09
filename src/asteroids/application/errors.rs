@@ -1,5 +1,5 @@
 #[derive(Debug, PartialEq)]
-pub enum ApplicationError{
+pub enum ApplicationError {
     ProviderUnavailable,
     InvalidData,
 }

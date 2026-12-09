@@ -11,8 +11,8 @@ impl<P: AsteroidProvider> ListHazardousAsteroids<P> {
         Self { provider }
     }
 
-    pub fn execute(&self) -> Result<Vec<Asteroid>, ApplicationError> {
-        let asteroids = self.provider.fetch_all()?;
+    pub async fn execute(&self) -> Result<Vec<Asteroid>, ApplicationError> {
+        let asteroids = self.provider.fetch_all().await?;
 
         let hazardous = asteroids
             .into_iter()

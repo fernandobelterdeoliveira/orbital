@@ -6,5 +6,6 @@ pub enum AsteroidError {
     InvalidVelocity,
     InvalidDistance,
     InvalidDate,
+    InvalidDateRange,
     EmptyOrbitingBody,
 }

@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: orbital-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orbital
+      POSTGRES_USER: orbital
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${ORBITAL_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "orbital", "-d", "orbital"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

@@ -2,4 +2,7 @@
 pub enum ApplicationError {
     ProviderUnavailable,
     InvalidData,
+    InvalidFilter,
+    InvalidPagination,
+    PersistenceError,
 }

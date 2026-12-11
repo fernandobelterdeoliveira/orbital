@@ -1,6 +1,7 @@
 use crate::asteroids::application::errors::ApplicationError;
 use crate::asteroids::application::ports::asteroid_provider::AsteroidProvider;
 use crate::asteroids::domain::entities::asteroid::Asteroid;
+use crate::asteroids::domain::value_objects::date_range::DateRange;
 
 pub struct ListHazardousAsteroids<P: AsteroidProvider> {
     provider: P,
@@ -11,8 +12,8 @@ impl<P: AsteroidProvider> ListHazardousAsteroids<P> {
         Self { provider }
     }
 
-    pub async fn execute(&self) -> Result<Vec<Asteroid>, ApplicationError> {
-        let asteroids = self.provider.fetch_all().await?;
+    pub async fn execute(&self, range: &DateRange) -> Result<Vec<Asteroid>, ApplicationError> {
+        let asteroids = self.provider.fetch(range).await?;
 
         let hazardous = asteroids
             .into_iter()

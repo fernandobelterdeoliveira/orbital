@@ -1,25 +1,62 @@
-use std::sync::Arc;
+use axum::{
+    Json,
+    extract::{Query, State},
+};
 
-use axum::{Json, extract::State};
-
+use crate::asteroids::application::dtos::asteroid_analytics::AsteroidAnalytics;
+use crate::asteroids::application::dtos::asteroid_filter::AsteroidFilter;
 use crate::asteroids::application::ports::asteroid_provider::AsteroidProvider;
+use crate::asteroids::presentation::http::dtos::asteroid_query::{
+    AsteroidQuery, DateQuery, resolve_date_range,
+};
+use crate::asteroids::presentation::http::dtos::asteroid_response::{
+    AsteroidResponse, PaginatedAsteroidResponse,
+};
+use crate::asteroids::presentation::http::errors::ApiError;
+use crate::asteroids::presentation::http::state::SharedState;
 
-use super::super::dtos::asteroid_response::AsteroidResponse;
-use super::super::errors::HttpError;
-use super::super::state::AppState;
-
-pub(in crate::asteroids::presentation::http) async fn list<P: AsteroidProvider>(
-    State(state): State<Arc<AppState<P>>>,
-) -> Result<Json<Vec<AsteroidResponse>>, HttpError> {
-    let asteroids = state.list_asteroids.execute().await?;
-
-    Ok(Json(asteroids.iter().map(AsteroidResponse::from).collect()))
+pub async fn analyze_asteroids<P: AsteroidProvider + 'static>(
+    State(state): State<SharedState<P>>,
+    Query(query): Query<DateQuery>,
+) -> Result<Json<AsteroidAnalytics>, ApiError> {
+    let range = resolve_date_range(query.start_date, query.end_date)?;
+    Ok(Json(state.analyze_asteroids.execute(&range).await?))
 }
 
-pub(in crate::asteroids::presentation::http) async fn list_hazardous<P: AsteroidProvider>(
-    State(state): State<Arc<AppState<P>>>,
-) -> Result<Json<Vec<AsteroidResponse>>, HttpError> {
-    let asteroids = state.list_hazardous_asteroids.execute().await?;
+pub async fn list_asteroids<P: AsteroidProvider + 'static>(
+    State(state): State<SharedState<P>>,
+    Query(query): Query<DateQuery>,
+) -> Result<Json<Vec<AsteroidResponse>>, ApiError> {
+    let range = resolve_date_range(query.start_date, query.end_date)?;
+    let asteroids = state.list_asteroids.execute(&range).await?;
 
-    Ok(Json(asteroids.iter().map(AsteroidResponse::from).collect()))
+    let response = asteroids.iter().map(AsteroidResponse::from).collect();
+    Ok(Json(response))
+}
+
+pub async fn list_hazardous_asteroids<P: AsteroidProvider + 'static>(
+    State(state): State<SharedState<P>>,
+    Query(query): Query<DateQuery>,
+) -> Result<Json<Vec<AsteroidResponse>>, ApiError> {
+    let range = resolve_date_range(query.start_date, query.end_date)?;
+    let asteroids = state.list_hazardous_asteroids.execute(&range).await?;
+
+    let response = asteroids.iter().map(AsteroidResponse::from).collect();
+    Ok(Json(response))
+}
+
+pub async fn search_asteroids<P: AsteroidProvider + 'static>(
+    State(state): State<SharedState<P>>,
+    Query(query): Query<AsteroidQuery>,
+) -> Result<Json<PaginatedAsteroidResponse>, ApiError> {
+    let filter = AsteroidFilter::try_from(query)?;
+    let result = state.search_asteroids.execute(filter).await?;
+
+    Ok(Json(PaginatedAsteroidResponse {
+        items: result.items.iter().map(AsteroidResponse::from).collect(),
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        total_pages: result.total.div_ceil(result.limit),
+    }))
 }

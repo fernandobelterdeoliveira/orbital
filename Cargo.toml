@@ -2,13 +2,18 @@
 name = "orbital"
 version = "0.1.0"
 edition = "2024"
+default-run = "orbital"
 description = "Scientific data monitoring and analysis platform"
 authors = ["Fernando Belter"]
 [dependencies]
 async-trait = "0.1.92"
 axum = "0.8"
+chrono = { version = "0.4.45", features = ["serde"] }
+crossterm = { version = "0.29", default-features = false, features = ["events", "windows"] }
 dotenvy = "0.15.7"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 reqwest = { version = "0.13.5", features = ["json", "query"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "macros", "migrate", "tls-rustls-ring-webpki"] }
 tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "time"] }
